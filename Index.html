@@ -1,0 +1,2350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLOW — See what's moving before the world does.</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap');
+
+    /* ── Reset & Tokens ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0a0a0f;
+      --bg2:         #111118;
+      --bg3:         #1a1a24;
+      --border:      #2a2a3a;
+      --border2:     #3a3a50;
+      --text:        #e8e8f0;
+      --text2:       #9090a8;
+      --text3:       #5a5a72;
+      --green:       #00ff88;
+      --amber:       #ffaa00;
+      --blue:        #4488ff;
+      --red:         #ff4444;
+      --purple:      #aa44ff;
+      --green-dim:   rgba(0,255,136,0.08);
+      --amber-dim:   rgba(255,170,0,0.08);
+      --blue-dim:    rgba(68,136,255,0.08);
+      --red-dim:     rgba(255,68,68,0.08);
+      --purple-dim:  rgba(170,68,255,0.08);
+      --chat-ai-bg:  rgba(68,136,255,0.07);
+      --radius:      8px;
+      --radius-sm:   4px;
+      --mono:        'IBM Plex Mono', 'Courier New', monospace;
+      --sans:        -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --header-h:    56px;
+      --tab-h:       44px;
+      --transition:  0.18s ease;
+    }
+
+    [data-theme="light"] {
+      --bg:          #f4f4f8;
+      --bg2:         #ffffff;
+      --bg3:         #ebebf2;
+      --border:      #d8d8e8;
+      --border2:     #c4c4d8;
+      --text:        #0e0e18;
+      --text2:       #555568;
+      --text3:       #9898b0;
+      --chat-ai-bg:  rgba(68,136,255,0.05);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    /* ── Scrollbars ──────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    header {
+      height: var(--header-h);
+      min-height: var(--header-h);
+      background: var(--bg);
+      border-bottom: 1px solid var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .logo-top {
+      display: flex;
+      align-items: baseline;
+      gap: 0;
+    }
+
+    .logo-cursor {
+      display: inline-block;
+      width: 10px;
+      height: 1.2em;
+      background: var(--green);
+      vertical-align: middle;
+      margin-left: 3px;
+      flex-shrink: 0;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    .logo-word {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+    }
+
+    .tagline {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #666;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      display: none;
+    }
+
+    @media (min-width: 560px) {
+      .tagline { display: block; }
+    }
+
+    /* Live clock */
+    .live-clock {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--green);
+      letter-spacing: 0.08em;
+      user-select: none;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .api-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text3);
+      font-family: var(--mono);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--border2);
+      flex-shrink: 0;
+    }
+
+    .status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.warn   { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text2);
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color var(--transition), color var(--transition), background var(--transition);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border2);
+      color: var(--text);
+      background: var(--bg3);
+    }
+
+    /* ── Tabs ────────────────────────────────────────────────── */
+    .tab-bar {
+      height: var(--tab-h);
+      min-height: var(--tab-h);
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: stretch;
+      padding: 0 16px;
+      gap: 2px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .tab-bar::-webkit-scrollbar { height: 0; }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text3);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 0 14px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color var(--transition), border-color var(--transition);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover { color: var(--text2); }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--green);
+    }
+
+    .tab-badge {
+      background: var(--red);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 1px 5px;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .tab-badge.show { display: inline-block; }
+
+    /* ── Tab Panels ──────────────────────────────────────────── */
+    .tab-content {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tab-panel {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+    }
+
+    .tab-panel.active { display: flex; flex-direction: column; }
+
+    /* ── Chat Tab ────────────────────────────────────────────── */
+    #panel-chat {
+      flex-direction: column;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chat-intro {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .chat-intro-logo {
+      font-family: var(--mono);
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--text);
+    }
+
+    .chat-intro-logo span { color: var(--green); }
+
+    .chat-intro p {
+      font-family: var(--mono);
+      color: var(--text2);
+      font-size: 13px;
+      max-width: 480px;
+    }
+
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .suggestion-chip {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      text-align: left;
+      color: var(--text2);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: border-color var(--transition), color var(--transition), background var(--transition);
+      line-height: 1.4;
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--border2);
+      color: var(--text);
+      background: var(--bg2);
+    }
+
+    .suggestion-chip .chip-icon {
+      color: var(--green);
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    /* Message bubbles */
+    .msg {
+      display: flex;
+      gap: 10px;
+      max-width: 100%;
+    }
+
+    .msg.user { flex-direction: row-reverse; }
+
+    .msg-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-top: 2px;
+    }
+
+    .msg.user .msg-avatar {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      color: var(--text2);
+    }
+
+    .msg.ai .msg-avatar {
+      background: var(--blue-dim);
+      border: 1px solid rgba(68,136,255,0.25);
+      color: var(--blue);
+    }
+
+    .msg-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .msg-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .msg.user .msg-label { text-align: right; color: var(--text3); }
+    .msg.ai .msg-label { color: var(--blue); }
+
+    .msg-bubble {
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .msg.user .msg-bubble {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      margin-left: 40px;
+    }
+
+    .msg.ai .msg-bubble {
+      background: var(--chat-ai-bg);
+      border: 1px solid rgba(68,136,255,0.15);
+      color: var(--text);
+    }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: none;
+      gap: 5px;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .typing-indicator.show { display: flex; }
+
+    .typing-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      opacity: 0.4;
+      animation: bounce 1.2s infinite;
+    }
+
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40%           { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* Chat input */
+    .chat-input-area {
+      padding: 12px 16px 16px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .chat-input-wrap {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 8px 8px 14px;
+      transition: border-color var(--transition);
+    }
+
+    .chat-input-wrap:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(68,136,255,0.08);
+    }
+
+    #chat-input, #chat-input-bottom {
+      flex: 1;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      resize: none;
+      max-height: 120px;
+      min-height: 22px;
+      overflow-y: auto;
+    }
+
+    #chat-input::placeholder, #chat-input-bottom::placeholder { color: var(--text3); }
+
+    .send-btn {
+      background: var(--green);
+      border: none;
+      color: #000;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: opacity var(--transition), transform var(--transition);
+      font-size: 14px;
+    }
+
+    .send-btn:hover { opacity: 0.85; transform: scale(1.04); }
+    .send-btn:active { transform: scale(0.97); }
+    .send-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    .input-hint {
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 6px;
+      padding-left: 2px;
+    }
+
+    /* Intro-embedded input */
+    .intro-input {
+      width: 100%;
+      max-width: 680px;
+      border-top: none !important;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+
+    .intro-input .chat-input-wrap {
+      background: var(--bg2);
+      border-color: var(--border2);
+    }
+
+    /* ── Feed Tab ────────────────────────────────────────────── */
+    #panel-feed {
+      flex-direction: column;
+    }
+
+    .feed-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      background: var(--bg2);
+    }
+
+    .feed-toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .feed-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .feed-subtitle {
+      font-size: 11px;
+      color: var(--text3);
+      font-family: var(--mono);
+    }
+
+    .refresh-btn, .filter-btn {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--sans);
+    }
+
+    .refresh-btn:hover, .filter-btn:hover {
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    .feed-scroll {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .feed-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .feed-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg2);
+    }
+
+    .feed-table th {
+      padding: 8px 12px;
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text3);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .feed-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    .feed-table tr {
+      transition: background var(--transition);
+      cursor: pointer;
+    }
+
+    .feed-table tbody tr:hover { background: var(--bg3); }
+
+    .feed-table tbody tr.selected { background: var(--blue-dim); }
+
+    .company-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .company-meta {
+      font-size: 11px;
+      color: var(--text3);
+      font-family: var(--mono);
+      margin-top: 2px;
+    }
+
+    .amount-value {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    .amount-value.small { color: var(--text2); }
+
+    .state-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: var(--text2);
+    }
+
+    .date-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text2);
+    }
+
+    .date-ago {
+      font-size: 10.5px;
+      color: var(--text3);
+    }
+
+    .founders-cell {
+      font-size: 12px;
+      color: var(--text2);
+      max-width: 180px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 3px;
+      margin-right: 3px;
+      white-space: nowrap;
+      font-family: var(--mono);
+    }
+
+    .badge-green   { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(0,255,136,0.2); }
+    .badge-amber   { background: var(--amber-dim);  color: var(--amber);  border: 1px solid rgba(255,170,0,0.2); }
+    .badge-blue    { background: var(--blue-dim);   color: var(--blue);   border: 1px solid rgba(68,136,255,0.2); }
+    .badge-red     { background: var(--red-dim);    color: var(--red);    border: 1px solid rgba(255,68,68,0.2); }
+    .badge-purple  { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(170,68,255,0.2); }
+
+    .badges-cell {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 60px 20px;
+      color: var(--text3);
+      text-align: center;
+    }
+
+    .empty-icon { font-size: 32px; opacity: 0.4; }
+    .empty-text { font-size: 14px; }
+    .empty-sub  { font-size: 12px; color: var(--text3); }
+
+    /* ── Watchlist Tab ───────────────────────────────────────── */
+    #panel-watchlist {
+      flex-direction: column;
+    }
+
+    .watchlist-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+
+    .watchlist-header h2 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .watchlist-add-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wl-input {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color var(--transition);
+      min-width: 0;
+    }
+
+    .wl-input:focus { border-color: var(--blue); }
+    .wl-input::placeholder { color: var(--text3); }
+
+    .wl-name { flex: 1 1 140px; }
+    .wl-notes { flex: 2 1 200px; }
+
+    .wl-add-btn {
+      background: var(--green);
+      border: none;
+      color: #000;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity var(--transition);
+    }
+
+    .wl-add-btn:hover { opacity: 0.85; }
+
+    .watchlist-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wl-empty {
+      text-align: center;
+      color: var(--text3);
+      font-size: 13px;
+      padding: 40px 20px;
+    }
+
+    .wl-item {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color var(--transition);
+    }
+
+    .wl-item:hover { border-color: var(--border2); }
+
+    .wl-item-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .wl-item-info { flex: 1; min-width: 0; }
+
+    .wl-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .wl-item-notes {
+      font-size: 12px;
+      color: var(--text3);
+      margin-top: 2px;
+    }
+
+    .wl-item-meta {
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    .wl-item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .wl-del-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text3);
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      transition: all var(--transition);
+    }
+
+    .wl-del-btn:hover {
+      border-color: var(--red);
+      color: var(--red);
+      background: var(--red-dim);
+    }
+
+    /* ── Signals Tab ─────────────────────────────────────────── */
+    #panel-signals {
+      overflow-y: auto;
+      padding: 16px;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .signals-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition: border-color var(--transition);
+    }
+
+    .stat-card:hover { border-color: var(--border2); }
+
+    .stat-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: var(--mono);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-card:nth-child(1) .stat-value { color: var(--green); }
+    .stat-card:nth-child(2) .stat-value { color: var(--blue); }
+    .stat-card:nth-child(3) .stat-value { color: var(--amber); }
+    .stat-card:nth-child(4) .stat-value { color: var(--purple); }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text3);
+    }
+
+    /* Signals placeholder lists */
+    .signals-placeholder-row {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+
+    .spr-rank {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text3);
+      width: 20px;
+      flex-shrink: 0;
+    }
+
+    .spr-name {
+      flex: 1;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .spr-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .spr-bar-wrap {
+      width: 80px;
+      height: 6px;
+      background: var(--bg3);
+      border-radius: 3px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .spr-bar {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--blue);
+    }
+
+    .signals-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text3);
+      letter-spacing: 0.06em;
+    }
+
+    .signals-live-badge::before {
+      content: '';
+      display: block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .brief-btn {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--sans);
+      transition: all var(--transition);
+      width: 100%;
+      justify-content: center;
+    }
+
+    .brief-btn:hover {
+      border-color: var(--blue);
+      color: var(--text);
+      background: var(--blue-dim);
+    }
+
+    /* ── Modal ───────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 1000;
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 60px 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg2);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      max-height: calc(100vh - 120px);
+      overflow-y: auto;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+    }
+
+    .modal-header {
+      padding: 18px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-close {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text3);
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .modal-close:hover {
+      border-color: var(--border2);
+      color: var(--text);
+    }
+
+    .modal-body { padding: 18px 20px 24px; }
+
+    .setting-group {
+      margin-bottom: 20px;
+    }
+
+    .setting-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 6px;
+    }
+
+    .setting-input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .setting-input:focus { border-color: var(--blue); }
+    .setting-input::placeholder { color: var(--text3); }
+
+    .setting-input:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .setting-hint {
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 5px;
+      line-height: 1.5;
+    }
+
+    .setting-hint a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+
+    .setting-hint a:hover { text-decoration: underline; }
+
+    .coming-soon-label {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--amber);
+      background: var(--amber-dim);
+      border: 1px solid rgba(255,170,0,0.2);
+      border-radius: 3px;
+      padding: 1px 5px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Theme toggle */
+    .theme-toggle-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+    }
+
+    .theme-toggle-label {
+      font-size: 13px;
+      color: var(--text2);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border2);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+
+    .toggle-slider::after {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform var(--transition);
+    }
+
+    input:checked + .toggle-slider { background: var(--blue); }
+    input:checked + .toggle-slider::after { transform: translateX(18px); }
+
+    .save-settings-btn {
+      width: 100%;
+      background: var(--green);
+      border: none;
+      color: #000;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: opacity var(--transition);
+      font-family: var(--sans);
+    }
+
+    .save-settings-btn:hover { opacity: 0.85; }
+
+    /* Divider */
+    .modal-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
+    }
+
+    /* ── API Key Warning Banner ───────────────────────────────── */
+    #api-banner {
+      display: none;
+      padding: 8px 16px;
+      background: rgba(255,170,0,0.08);
+      border-bottom: 1px solid rgba(255,170,0,0.2);
+      font-size: 12px;
+      color: var(--amber);
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    #api-banner.show { display: block; }
+
+    #api-banner button {
+      background: none;
+      border: none;
+      color: var(--amber);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0;
+      margin-left: 6px;
+    }
+
+    /* ── Misc utilities ──────────────────────────────────────── */
+    .section-block {
+      margin-bottom: 20px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+    }
+
+    /* ── Animations ──────────────────────────────────────────── */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg { animation: fadeIn 0.2s ease forwards; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinning { animation: spin 0.8s linear infinite; }
+
+    /* ── Mobile adjustments ──────────────────────────────────── */
+    @media (max-width: 600px) {
+      header { padding: 0 12px; }
+      .chat-messages { padding: 14px 10px; }
+      .chat-input-area { padding: 8px 10px 12px; }
+      .feed-table th:nth-child(4),
+      .feed-table td:nth-child(4),
+      .feed-table th:nth-child(5),
+      .feed-table td:nth-child(5) { display: none; }
+      .stat-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">
+      <div class="logo-top">
+        <div class="logo-word">FLOW<span class="logo-cursor"></span></div>
+      </div>
+      <div class="tagline">See what's moving before the world does</div>
+    </div>
+    <div class="header-right">
+      <div class="live-clock" id="live-clock"></div>
+      <div class="api-status" id="api-status-indicator">
+        <div class="status-dot" id="api-dot"></div>
+        <span id="api-status-text">no key</span>
+      </div>
+      <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Open settings">
+        <!-- gear icon -->
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="8" cy="8" r="2.5"/>
+          <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M3.05 12.95l1.06-1.06M11.89 4.11l1.06-1.06"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── API Warning Banner ───────────────────────────────────── -->
+  <div id="api-banner">
+    Claude API key not set — AI features disabled.
+    <button onclick="openSettings()">Add key in Settings</button>
+  </div>
+
+  <!-- ── Tab Bar ──────────────────────────────────────────────── -->
+  <nav class="tab-bar" role="tablist">
+    <button class="tab-btn active" data-tab="chat" role="tab">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 10.67A2 2 0 0 1 12 12.67H4.67L2 15.33V3.33A2 2 0 0 1 4 1.33h8a2 2 0 0 1 2 2v7.34Z"/>
+      </svg>
+      Chat
+    </button>
+    <button class="tab-btn" data-tab="feed" role="tab">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12h12M2 8h12M2 4h12"/>
+      </svg>
+      Feed
+      <span class="tab-badge" id="feed-badge">3</span>
+    </button>
+    <button class="tab-btn" data-tab="watchlist" role="tab">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM8 5v4l2.5 2.5"/>
+      </svg>
+      Watchlist
+    </button>
+    <button class="tab-btn" data-tab="signals" role="tab">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12 6 6l3 4 2-3 3 5"/>
+      </svg>
+      Signals
+    </button>
+  </nav>
+
+  <!-- ── Tab Content ──────────────────────────────────────────── -->
+  <div class="tab-content">
+
+    <!-- CHAT -->
+    <div class="tab-panel active" id="panel-chat" role="tabpanel">
+      <div class="chat-messages" id="chat-messages">
+
+        <!-- Intro screen — shown when no messages -->
+        <div class="chat-intro" id="chat-intro">
+          <div>
+            <div class="chat-intro-logo">FLOW<span class="logo-cursor"></span></div>
+          </div>
+          <p>
+            The intelligence and signal layer for early-stage startups.<br>
+            Ask anything about SEC Form D filings.
+          </p>
+          <div class="suggestion-grid">
+            <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+              <div class="chip-icon">⚡</div>
+              <div class="chip-text">Show me vertical AI startups that raised over $2M this year</div>
+            </button>
+            <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+              <div class="chip-icon">🔍</div>
+              <div class="chip-text">Has anyone from OpenAI filed a Form D recently?</div>
+            </button>
+            <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+              <div class="chip-icon">📊</div>
+              <div class="chip-text">What sectors are seeing the most activity this month?</div>
+            </button>
+            <button class="suggestion-chip" onclick="sendSuggestion(this.querySelector('.chip-text').textContent)">
+              <div class="chip-icon">👤</div>
+              <div class="chip-text">Who is building in fintech stealth right now?</div>
+            </button>
+          </div>
+
+          <!-- Inline input shown only on intro screen -->
+          <div class="chat-input-area intro-input" id="intro-input-area">
+            <div class="chat-input-wrap">
+              <textarea
+                id="chat-input"
+                rows="1"
+                placeholder="Ask anything about Form D filings, founders, rounds, sectors…"
+                aria-label="Chat input"
+              ></textarea>
+              <button class="send-btn" id="send-btn" aria-label="Send message">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                  <path d="M15.7 1.7a1 1 0 0 0-1.1-.2L.6 7.5a1 1 0 0 0 0 1.9l4.9 1.6 1.6 4.9a1 1 0 0 0 1.9 0l6-14a1 1 0 0 0-.3-1.2Z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="input-hint">↵ to send &nbsp;·&nbsp; Shift+↵ for new line</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Typing indicator -->
+      <div class="typing-indicator" id="typing-indicator">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--blue-dim);border:1px solid rgba(68,136,255,0.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);flex-shrink:0;">AI</div>
+        <div style="background:var(--chat-ai-bg);border:1px solid rgba(68,136,255,0.15);border-radius:8px;padding:12px 16px;display:flex;gap:5px;align-items:center;">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>
+
+      <!-- Bottom input shown only after conversation starts -->
+      <div class="chat-input-area" id="bottom-input-area" style="display:none;">
+        <div class="chat-input-wrap">
+          <textarea
+            id="chat-input-bottom"
+            rows="1"
+            placeholder="Ask a follow-up…"
+            aria-label="Chat input"
+          ></textarea>
+          <button class="send-btn" id="send-btn-bottom" aria-label="Send message">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M15.7 1.7a1 1 0 0 0-1.1-.2L.6 7.5a1 1 0 0 0 0 1.9l4.9 1.6 1.6 4.9a1 1 0 0 0 1.9 0l6-14a1 1 0 0 0-.3-1.2Z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="input-hint">↵ to send &nbsp;·&nbsp; Shift+↵ for new line</div>
+      </div>
+    </div>
+
+    <!-- FEED -->
+    <div class="tab-panel" id="panel-feed" role="tabpanel">
+      <div class="feed-toolbar">
+        <div class="feed-toolbar-left">
+          <div>
+            <div class="feed-title">Recent Form D Filings</div>
+            <div class="feed-subtitle">Last 7 days · EDGAR</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="signals-live-badge">LIVE</span>
+          <button class="filter-btn">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h12M5 8h6M7 12h2"/></svg>
+            Filter
+          </button>
+          <button class="refresh-btn" id="feed-refresh-btn" onclick="refreshFeed()">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 2.5A6.5 6.5 0 0 0 3.26 4.26M2.5 13.5A6.5 6.5 0 0 0 12.74 11.74M13.5 2.5V6H10M2.5 13.5V10H6"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="feed-scroll">
+        <table class="feed-table">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Amount</th>
+              <th>State</th>
+              <th>Filed</th>
+              <th>Founders</th>
+              <th>Signals</th>
+            </tr>
+          </thead>
+          <tbody id="feed-tbody">
+            <tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📡</div><div class="empty-text">Click Refresh to load live Form D filings</div><div class="empty-sub">Data pulled directly from SEC EDGAR</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="tab-panel" id="panel-watchlist" role="tabpanel">
+      <div class="watchlist-header">
+        <h2>Watchlist
+          <span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:8px;">Track founders &amp; operators across all Form D filings</span>
+        </h2>
+        <div class="watchlist-add-form">
+          <input type="text" class="wl-input wl-name" id="wl-name-input" placeholder="Person name…" />
+          <input type="text" class="wl-input wl-notes" id="wl-notes-input" placeholder="Notes (e.g. Ex-OpenAI, worked on GPT-4)…" />
+          <button class="wl-add-btn" onclick="addWatchlistEntry()">+ Add</button>
+        </div>
+      </div>
+      <div class="watchlist-scroll" id="watchlist-list">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <!-- SIGNALS -->
+    <div class="tab-panel" id="panel-signals" role="tabpanel">
+
+      <div class="section-block">
+        <div class="signals-section-title">Weekly Overview <button onclick="loadSignals()" style="margin-left:10px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:2px 8px;border-radius:3px;cursor:pointer;">Load Live Data</button></div>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">Filings This Week</div>
+            <div class="stat-value" id="sig-filings">—</div>
+            <div class="stat-sub" id="sig-filings-sub">Click Load Live Data</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Capital Deployed</div>
+            <div class="stat-value" id="sig-capital">—</div>
+            <div class="stat-sub" id="sig-capital-sub">Disclosed amounts only</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Top State</div>
+            <div class="stat-value" id="sig-state">—</div>
+            <div class="stat-sub" id="sig-state-sub">By filing count</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Top Sector</div>
+            <div class="stat-value" id="sig-sector">—</div>
+            <div class="stat-sub" id="sig-sector-sub">By filing count</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="signals-section-title">Hot Sectors — Filings by Industry (this week)</div>
+        <div id="sector-chart">
+          <!-- placeholder bars -->
+          <div class="signals-placeholder-row">
+            <div class="spr-rank">#1</div>
+            <div class="spr-name">Technology</div>
+            <div class="spr-bar-wrap"><div class="spr-bar" style="width:100%;background:var(--blue)"></div></div>
+            <div class="spr-val" style="color:var(--blue)">—</div>
+          </div>
+          <div class="signals-placeholder-row">
+            <div class="spr-rank">#2</div>
+            <div class="spr-name">Health Care</div>
+            <div class="spr-bar-wrap"><div class="spr-bar" style="width:72%;background:var(--green)"></div></div>
+            <div class="spr-val" style="color:var(--green)">—</div>
+          </div>
+          <div class="signals-placeholder-row">
+            <div class="spr-rank">#3</div>
+            <div class="spr-name">Finance</div>
+            <div class="spr-bar-wrap"><div class="spr-bar" style="width:55%;background:var(--amber)"></div></div>
+            <div class="spr-val" style="color:var(--amber)">—</div>
+          </div>
+          <div class="signals-placeholder-row">
+            <div class="spr-rank">#4</div>
+            <div class="spr-name">Real Estate</div>
+            <div class="spr-bar-wrap"><div class="spr-bar" style="width:40%;background:var(--purple)"></div></div>
+            <div class="spr-val" style="color:var(--purple)">—</div>
+          </div>
+          <div class="signals-placeholder-row">
+            <div class="spr-rank">#5</div>
+            <div class="spr-name">Energy</div>
+            <div class="spr-bar-wrap"><div class="spr-bar" style="width:28%;background:var(--text3)"></div></div>
+            <div class="spr-val" style="color:var(--text3)">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="signals-section-title">First-Time Filers — Brand New Entities</div>
+        <div id="first-timers-list">
+          <div class="signals-placeholder-row">
+            <div class="spr-name" style="color:var(--text3);font-size:12px;">Click "Load Live Data" above to populate</div>
+            <span class="badge badge-purple">FIRST FILING</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="signals-section-title">Fastest Money — Filed Within 3 Days of First Sale</div>
+        <div id="fastest-money-list">
+          <div class="signals-placeholder-row">
+            <div class="spr-name" style="color:var(--text3);font-size:12px;">Click "Load Live Data" above to populate</div>
+            <span class="badge badge-green">$$</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <button class="brief-btn" id="brief-btn">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 1 9.6 5.8H15l-4.3 3.1 1.6 4.8L8 11l-4.3 2.9 1.6-4.8L1 5.8h5.4Z"/>
+          </svg>
+          Generate Claude Weekly Brief
+          <span class="badge badge-blue" style="display:inline-flex;">AI</span>
+        </button>
+      </div>
+
+    </div>
+
+  </div><!-- /.tab-content -->
+
+</div><!-- /#app -->
+
+<!-- ── Settings Modal ──────────────────────────────────────────── -->
+<div class="modal-overlay" id="settings-overlay" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Settings</div>
+      <button class="modal-close" onclick="closeSettings()" aria-label="Close settings">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="setting-group">
+        <label class="setting-label" for="api-key-input">Claude API Key</label>
+        <input
+          type="password"
+          class="setting-input"
+          id="api-key-input"
+          placeholder="sk-ant-api03-…"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <div class="setting-hint">
+          Stored only in your browser's localStorage. Never sent anywhere except
+          <a href="https://api.anthropic.com" target="_blank" rel="noopener">api.anthropic.com</a>.<br>
+          Get a key at <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>.
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">
+          SerpAPI Key
+          <span class="coming-soon-label">COMING SOON</span>
+        </label>
+        <input
+          type="password"
+          class="setting-input"
+          placeholder="Enriched web search — coming soon"
+          disabled
+        />
+        <div class="setting-hint">Will enable deeper company research via Google Search.</div>
+      </div>
+
+      <hr class="modal-divider" />
+
+      <div class="setting-group">
+        <label class="setting-label">Appearance</label>
+        <div class="theme-toggle-wrap">
+          <span class="theme-toggle-label">Light mode</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="theme-toggle" onchange="toggleTheme(this.checked)" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label class="setting-label">Default Feed Window</label>
+        <select class="setting-input" id="feed-window-select" style="cursor:pointer;">
+          <option value="7">Last 7 days</option>
+          <option value="14">Last 14 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+      </div>
+
+      <hr class="modal-divider" />
+
+      <button class="save-settings-btn" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── JS ──────────────────────────────────────────────────────── -->
+<script>
+  /* ─── State ──────────────────────────────────────────────────── */
+  const state = {
+    activeTab: 'chat',
+    chatHistory: [],
+    watchlist: [],
+    apiKey: '',
+    theme: 'dark',
+    feedWindow: 7,
+    feedData: [],
+    signalsData: null,
+  };
+
+  /* ─── Init ───────────────────────────────────────────────────── */
+  function init() {
+    loadFromStorage();
+    renderWatchlist();
+    updateApiStatus();
+    updateApiBanner();
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('settings-btn').addEventListener('click', openSettings);
+    document.getElementById('settings-overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('settings-overlay')) closeSettings();
+    });
+    function wireInput(inputId, btnId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(inputId); }
+      });
+      el.addEventListener('input', () => autoResizeTextarea(inputId));
+      document.getElementById(btnId).addEventListener('click', () => sendMessage(inputId));
+    }
+    wireInput('chat-input', 'send-btn');
+    wireInput('chat-input-bottom', 'send-btn-bottom');
+    document.getElementById('wl-notes-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addWatchlistEntry();
+    });
+    document.getElementById('brief-btn').addEventListener('click', generateWeeklyBrief);
+    document.getElementById('api-key-input').value = state.apiKey;
+    document.getElementById('feed-window-select').value = String(state.feedWindow);
+    if (state.theme === 'light') document.getElementById('theme-toggle').checked = true;
+  }
+
+  function loadFromStorage() {
+    state.apiKey     = localStorage.getItem('flow_api_key') || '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';
+    state.theme      = localStorage.getItem('flow_theme') || 'dark';
+    state.feedWindow = parseInt(localStorage.getItem('flow_feed_window') || '7', 10);
+    const wl = localStorage.getItem('flow_watchlist');
+    state.watchlist = wl ? JSON.parse(wl) : [];
+    document.documentElement.setAttribute('data-theme', state.theme);
+  }
+
+  /* ─── Tabs ───────────────────────────────────────────────────── */
+  function switchTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+    if (tab === 'feed') document.getElementById('feed-badge').classList.remove('show');
+  }
+
+  /* ─── EDGAR API ──────────────────────────────────────────────── */
+  const EDGAR_SEARCH = 'https://efts.sec.gov/EFTS/hits.hits';
+  const EDGAR_SUBMIT = 'https://data.sec.gov/submissions/';
+
+  function edgarDateStr(daysAgo) {
+    const d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    return d.toISOString().split('T')[0];
+  }
+
+  async function edgarSearch(query, startDate, endDate, maxHits = 20) {
+    const params = new URLSearchParams({ forms: 'D', hits: maxHits });
+    if (query) params.set('q', `"${query}"`);
+    if (startDate) { params.set('dateRange', 'custom'); params.set('startdt', startDate); params.set('enddt', endDate || new Date().toISOString().split('T')[0]); }
+    const url = `${EDGAR_SEARCH}?${params}`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'FLOW App flow-app@flowapp.com' } });
+    if (!res.ok) throw new Error(`EDGAR error ${res.status}`);
+    const json = await res.json();
+    return (json.hits && json.hits.hits) ? json.hits.hits : (json.hits || []);
+  }
+
+  async function edgarFeed(daysBack = 7, maxHits = 40) {
+    const start = edgarDateStr(daysBack);
+    const end = new Date().toISOString().split('T')[0];
+    return edgarSearch('', start, end, maxHits);
+  }
+
+  function parseHit(hit) {
+    const src = hit._source || hit;
+    const name = src.entity_name || src.period_of_report || src.file_date || 'Unknown Company';
+    const filed = src.file_date || src.period_of_report || '';
+    const cik = hit._id ? hit._id.split(':')[0] : (src.cik || '');
+    return { name, filed, cik, raw: src };
+  }
+
+  async function edgarGetFilingXML(cik, accession) {
+    const cikPadded = String(cik).padStart(10, '0');
+    const acc = accession.replace(/-/g, '');
+    const url = `https://www.sec.gov/Archives/edgar/data/${cik}/${acc}/${accession}.xml`;
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'FLOW App flow-app@flowapp.com' } });
+      const text = await res.text();
+      return text;
+    } catch { return null; }
+  }
+
+  async function edgarGetCompanySubmissions(cik) {
+    const cikPadded = String(cik).padStart(10, '0');
+    const url = `${EDGAR_SUBMIT}CIK${cikPadded}.json`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'FLOW App flow-app@flowapp.com' } });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  function parseFormDFromXML(xmlText) {
+    if (!xmlText) return {};
+    const get = tag => { const m = xmlText.match(new RegExp(`<${tag}[^>]*>([^<]*)<\/${tag}>`, 'i')); return m ? m[1].trim() : ''; };
+    const getAll = tag => { const re = new RegExp(`<${tag}[^>]*>(.*?)<\/${tag}>`, 'gis'); const results = []; let m; while ((m = re.exec(xmlText)) !== null) results.push(m[1]); return results; };
+    const amount = parseFloat(get('totalOfferingAmount') || get('totalAmountSold') || '0');
+    const personBlocks = getAll('relatedPerson');
+    const persons = personBlocks.map(b => {
+      const firstName = b.match(/<firstName[^>]*>([^<]*)<\/firstName>/i)?.[1]?.trim() || '';
+      const lastName = b.match(/<lastName[^>]*>([^<]*)<\/lastName>/i)?.[1]?.trim() || '';
+      const roles = (b.match(/<relationship[^>]*>([^<]*)<\/relationship>/gi) || []).map(r => r.replace(/<[^>]+>/g, '').trim());
+      return { name: `${firstName} ${lastName}`.trim(), roles };
+    }).filter(p => p.name);
+    return {
+      issuerName: get('nameOfIssuer') || get('issuerName'),
+      totalAmount: amount,
+      dateOfFirstSale: get('dateOfFirstSale'),
+      stateOfIncorporation: get('stateOfIncorporation'),
+      industryGroupType: get('industryGroupType'),
+      persons,
+      isAmendment: xmlText.includes('isAmendment') && xmlText.includes('true'),
+      exemptions: get('federalExemptionsApplied'),
+    };
+  }
+
+  /* ─── Feed ───────────────────────────────────────────────────── */
+  async function refreshFeed() {
+    const btn = document.getElementById('feed-refresh-btn');
+    const icon = btn.querySelector('svg');
+    icon.classList.add('spinning');
+    btn.disabled = true;
+    const tbody = document.getElementById('feed-tbody');
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon" style="font-size:20px;opacity:0.6;">⟳</div><div class="empty-text">Fetching live Form D filings from SEC EDGAR…</div></div></td></tr>`;
+    try {
+      const hits = await edgarFeed(state.feedWindow, 50);
+      state.feedData = hits;
+      if (!hits.length) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No filings found for this window</div></div></td></tr>`;
+        return;
+      }
+      renderFeedRows(hits);
+      checkWatchlistHits(hits);
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">⚠</div><div class="empty-text">EDGAR fetch failed: ${escapeHtml(err.message)}</div><div class="empty-sub">Try again — SEC EDGAR may be rate limiting</div></div></td></tr>`;
+    } finally {
+      icon.classList.remove('spinning');
+      btn.disabled = false;
+    }
+  }
+
+  function renderFeedRows(hits) {
+    const tbody = document.getElementById('feed-tbody');
+    const wlNames = state.watchlist.map(e => e.name.toLowerCase());
+    const rows = hits.map((hit, i) => {
+      const p = parseHit(hit);
+      const src = hit._source || hit;
+      const amount = parseFloat(src.total_offering || src.offering_size || '0');
+      const amountFmt = amount > 0 ? fmtMoney(amount) : 'Undisclosed';
+      const amountClass = amount >= 1000000 ? 'amount-value' : 'amount-value small';
+      const state_ = src.entity_state_inc || src.state_of_inc || '';
+      const filed = p.filed || '';
+      const daysAgo = filed ? Math.round((Date.now() - new Date(filed)) / 86400000) : '?';
+      const persons = src.period_of_report || '';
+      const badges = [];
+      if (amount >= 1000000) badges.push(`<span class="badge badge-green">$$ ${fmtMoney(amount)}</span>`);
+      const companyWords = (p.name || '').toLowerCase().split(/\s+/);
+      const hasWeb = companyWords.length > 1;
+      if (!hasWeb && amount < 500000) badges.push(`<span class="badge badge-amber">STEALTH</span>`);
+      const hitWL = wlNames.some(wln => (p.name + ' ' + persons).toLowerCase().includes(wln));
+      if (hitWL) badges.push(`<span class="badge badge-blue">WATCHLIST</span>`);
+      const accession = hit._id || '';
+      return `<tr onclick="selectFeedRow(this, ${i}, '${escapeHtml(p.name)}', '${escapeHtml(p.cik)}', '${escapeHtml(accession)}')">
+        <td>
+          <div class="company-name">${escapeHtml(p.name)}</div>
+          <div class="company-meta">${p.cik ? 'CIK ' + p.cik : ''} · Form D</div>
+        </td>
+        <td><div class="${amountClass}">${amountFmt}</div></td>
+        <td><span class="state-badge">${escapeHtml(state_ || '—')}</span></td>
+        <td>
+          <div class="date-val">${filed}</div>
+          <div class="date-ago">${daysAgo} day${daysAgo === 1 ? '' : 's'} ago</div>
+        </td>
+        <td class="founders-cell">${escapeHtml(persons || '—')}</td>
+        <td class="badges-cell">${badges.join('') || '<span style="color:var(--text3);font-size:11px;">—</span>'}</td>
+      </tr>`;
+    });
+    tbody.innerHTML = rows.join('');
+  }
+
+  function fmtMoney(n) {
+    if (n >= 1e9) return '$' + (n/1e9).toFixed(1) + 'B';
+    if (n >= 1e6) return '$' + (n/1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return '$' + (n/1e3).toFixed(0) + 'K';
+    return '$' + n.toLocaleString();
+  }
+
+  function selectFeedRow(row, idx, companyName, cik, accession) {
+    document.querySelectorAll('#feed-tbody tr').forEach(r => r.classList.remove('selected'));
+    row.classList.add('selected');
+    if (companyName && state.apiKey) {
+      switchTab('chat');
+      setTimeout(() => {
+        document.getElementById('chat-input').value = `Tell me about ${companyName} — deep dive`;
+        sendMessage('chat-input');
+      }, 200);
+    }
+  }
+
+  function checkWatchlistHits(hits) {
+    if (!state.watchlist.length) return;
+    const wlNames = state.watchlist.map(e => e.name.toLowerCase());
+    hits.forEach(hit => {
+      const p = parseHit(hit);
+      const src = hit._source || hit;
+      const text = (p.name + ' ' + (src.period_of_report || '')).toLowerCase();
+      wlNames.forEach((wln, i) => {
+        if (text.includes(wln)) {
+          const entry = state.watchlist[i];
+          const amount = parseFloat(src.total_offering || '0');
+          showWatchlistAlert(entry.name, p.name, amount, p.filed);
+        }
+      });
+    });
+  }
+
+  function showWatchlistAlert(personName, company, amount, date) {
+    const banner = document.createElement('div');
+    banner.style.cssText = 'background:rgba(68,136,255,0.12);border-bottom:1px solid rgba(68,136,255,0.3);padding:8px 16px;font-size:12px;color:var(--blue);display:flex;justify-content:space-between;align-items:center;';
+    banner.innerHTML = `<span>🎯 <strong>WATCHLIST HIT:</strong> ${escapeHtml(personName)} detected in filing by <strong>${escapeHtml(company)}</strong>${amount > 0 ? ' — ' + fmtMoney(amount) : ''} · ${date}</span><button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--blue);cursor:pointer;font-size:14px;">✕</button>`;
+    const app = document.getElementById('app');
+    app.insertBefore(banner, app.children[2]);
+  }
+
+  /* ─── Signals Dashboard ──────────────────────────────────────── */
+  async function loadSignals() {
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setVal('sig-filings', '…'); setVal('sig-capital', '…'); setVal('sig-state', '…'); setVal('sig-sector', '…');
+    try {
+      const hits = await edgarFeed(7, 100);
+      const total = hits.length;
+      setVal('sig-filings', total);
+      setVal('sig-filings-sub', `Past 7 days via EDGAR`);
+      let totalCap = 0;
+      const stateCounts = {}, sectorCounts = {};
+      hits.forEach(hit => {
+        const src = hit._source || hit;
+        const amt = parseFloat(src.total_offering || '0');
+        if (amt > 0) totalCap += amt;
+        const st = src.entity_state_inc || src.state_of_inc || 'Unknown';
+        stateCounts[st] = (stateCounts[st] || 0) + 1;
+        const sec = src.entity_type || 'Other';
+        sectorCounts[sec] = (sectorCounts[sec] || 0) + 1;
+      });
+      setVal('sig-capital', totalCap > 0 ? fmtMoney(totalCap) : 'N/A');
+      const topState = Object.entries(stateCounts).sort((a,b) => b[1]-a[1])[0];
+      const topSector = Object.entries(sectorCounts).sort((a,b) => b[1]-a[1])[0];
+      setVal('sig-state', topState ? topState[0] : '—');
+      setVal('sig-state-sub', topState ? `${topState[1]} filings` : '');
+      setVal('sig-sector', topSector ? topSector[0].slice(0,10) : '—');
+      setVal('sig-sector-sub', topSector ? `${topSector[1]} filings` : '');
+      renderSectorChart(sectorCounts);
+      renderFirstTimers(hits);
+      renderFastestMoney(hits);
+    } catch(err) {
+      setVal('sig-filings', 'ERR');
+      console.error(err);
+    }
+  }
+
+  function renderSectorChart(sectorCounts) {
+    const el = document.getElementById('sector-chart');
+    if (!el) return;
+    const sorted = Object.entries(sectorCounts).sort((a,b) => b[1]-a[1]).slice(0,6);
+    const max = sorted[0]?.[1] || 1;
+    const colors = ['var(--blue)', 'var(--green)', 'var(--amber)', 'var(--purple)', 'var(--red)', 'var(--text2)'];
+    el.innerHTML = sorted.map(([name, count], i) => `
+      <div class="signals-placeholder-row">
+        <div class="spr-rank">#${i+1}</div>
+        <div class="spr-name">${escapeHtml(name)}</div>
+        <div class="spr-bar-wrap"><div class="spr-bar" style="width:${Math.round(count/max*100)}%;background:${colors[i]||colors[5]}"></div></div>
+        <div class="spr-val" style="color:${colors[i]||colors[5]}">${count}</div>
+      </div>`).join('');
+  }
+
+  function renderFirstTimers(hits) {
+    const el = document.getElementById('first-timers-list');
+    if (!el) return;
+    const list = hits.filter(h => {
+      const src = h._source || h;
+      return !src.period_of_report || (src.entity_type || '').includes('New');
+    }).slice(0, 5);
+    if (!list.length) { el.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px 0;">Loading…</div>'; return; }
+    el.innerHTML = list.map(h => {
+      const p = parseHit(h);
+      const src = h._source || h;
+      const amt = parseFloat(src.total_offering || '0');
+      return `<div class="signals-placeholder-row">
+        <div class="spr-name">${escapeHtml(p.name)}</div>
+        <div class="spr-val" style="color:var(--purple)">${amt > 0 ? fmtMoney(amt) : '—'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderFastestMoney(hits) {
+    const el = document.getElementById('fastest-money-list');
+    if (!el) return;
+    const fast = hits.filter(h => {
+      const src = h._source || h;
+      const filed = src.file_date;
+      const firstSale = src.date_of_first_sale || src.dateOfFirstSale;
+      if (!filed || !firstSale) return false;
+      const diff = Math.abs(new Date(filed) - new Date(firstSale)) / 86400000;
+      return diff <= 3;
+    }).slice(0, 5);
+    if (!fast.length) { el.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:8px 0;">No same-week filings found</div>'; return; }
+    el.innerHTML = fast.map(h => {
+      const p = parseHit(h);
+      const src = h._source || h;
+      const amt = parseFloat(src.total_offering || '0');
+      return `<div class="signals-placeholder-row">
+        <div class="spr-name">${escapeHtml(p.name)}</div>
+        <div class="spr-val" style="color:var(--green)">${amt > 0 ? fmtMoney(amt) : '—'}</div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ─── Chat ───────────────────────────────────────────────────── */
+  function autoResizeTextarea(inputId) {
+    const t = document.getElementById(inputId || 'chat-input');
+    if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+  }
+
+  function sendSuggestion(text) {
+    document.getElementById('chat-input').value = text;
+    sendMessage('chat-input');
+  }
+
+  function sendMessage(inputId) {
+    const input = document.getElementById(inputId || 'chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    const intro = document.getElementById('chat-intro');
+    if (intro && intro.style.display !== 'none') {
+      intro.style.display = 'none';
+      document.getElementById('bottom-input-area').style.display = 'block';
+      setTimeout(() => { const b = document.getElementById('chat-input-bottom'); if (b) b.focus(); }, 50);
+    }
+    appendMessage('user', text);
+    input.value = '';
+    input.style.height = 'auto';
+    state.chatHistory.push({ role: 'user', content: text });
+    if (!state.apiKey) {
+      setTimeout(() => appendMessage('ai', 'No Claude API key set. Open <strong>Settings</strong> (gear icon) and paste your key. Get one at <a href="https://console.anthropic.com" target="_blank" style="color:var(--blue)">console.anthropic.com</a>.'), 300);
+      return;
+    }
+    showTyping(true);
+    handleChatQuery(text).then(reply => {
+      showTyping(false);
+      appendMessage('ai', reply);
+      state.chatHistory.push({ role: 'assistant', content: reply });
+    }).catch(err => {
+      showTyping(false);
+      appendMessage('ai', `<span style="color:var(--red)">Error: ${escapeHtml(err.message)}</span>. Check your API key in Settings.`);
+    });
+  }
+
+  async function handleChatQuery(userMessage) {
+    // Step 1: Parse intent with Claude
+    const parseRes = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        system: `You are a query parser for FLOW, a SEC Form D intelligence tool. Extract from the user message and return ONLY valid JSON with these fields:
+{"keywords":"string","dateRange":{"start":"YYYY-MM-DD","end":"YYYY-MM-DD"},"minAmount":null,"industry":null,"personName":null,"companyName":null,"queryType":"search|company_detail|person_lookup|trend_analysis|enrichment|general"}
+Today is ${new Date().toISOString().split('T')[0]}. For "this year" use Jan 1 of current year. For "last 6 months" go back 180 days. If asking about a specific company set queryType to company_detail. If asking about a person set queryType to person_lookup. If general VC question set queryType to general. Return ONLY the JSON object.`,
+        messages: [{ role: 'user', content: userMessage }]
+      })
+    });
+    const parseData = await parseRes.json();
+    let parsed = {};
+    try {
+      const rawText = parseData.content?.[0]?.text || '{}';
+      parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+    } catch { parsed = { queryType: 'general', keywords: userMessage }; }
+
+    let edgarResults = [];
+    let edgarContext = '';
+
+    // Step 2: Query EDGAR based on intent
+    try {
+      if (parsed.queryType === 'general') {
+        // No EDGAR query needed
+      } else if (parsed.queryType === 'company_detail' && parsed.companyName) {
+        const hits = await edgarSearch(parsed.companyName, null, null, 10);
+        edgarResults = hits;
+        edgarContext = `Found ${hits.length} Form D filings for "${parsed.companyName}" in EDGAR. Raw data: ${JSON.stringify(hits.slice(0, 5).map(h => ({ name: parseHit(h).name, filed: parseHit(h).filed, cik: parseHit(h).cik, source: h._source })), null, 1)}`;
+      } else if (parsed.queryType === 'person_lookup' && parsed.personName) {
+        const hits = await edgarSearch(parsed.personName, null, null, 15);
+        edgarResults = hits;
+        edgarContext = `Found ${hits.length} Form D filings mentioning "${parsed.personName}". Data: ${JSON.stringify(hits.slice(0, 5).map(h => ({ name: parseHit(h).name, filed: parseHit(h).filed })), null, 1)}`;
+      } else if (parsed.queryType === 'trend_analysis') {
+        const start = parsed.dateRange?.start || edgarDateStr(30);
+        const end = parsed.dateRange?.end || new Date().toISOString().split('T')[0];
+        const hits = await edgarSearch(parsed.keywords || '', start, end, 50);
+        edgarResults = hits;
+        const stateCounts = {}, sectorCounts = {};
+        let totalAmt = 0;
+        hits.forEach(h => {
+          const src = h._source || h;
+          const st = src.entity_state_inc || 'Unknown';
+          stateCounts[st] = (stateCounts[st]||0)+1;
+          const sec = src.entity_type || 'Other';
+          sectorCounts[sec] = (sectorCounts[sec]||0)+1;
+          totalAmt += parseFloat(src.total_offering||'0');
+        });
+        edgarContext = `Trend data: ${hits.length} filings from ${start} to ${end}. Total capital: ${fmtMoney(totalAmt)}. Top states: ${JSON.stringify(Object.entries(stateCounts).sort((a,b)=>b[1]-a[1]).slice(0,5))}. Top sectors: ${JSON.stringify(Object.entries(sectorCounts).sort((a,b)=>b[1]-a[1]).slice(0,5))}.`;
+      } else if (parsed.queryType === 'search') {
+        const start = parsed.dateRange?.start || edgarDateStr(180);
+        const end = parsed.dateRange?.end || new Date().toISOString().split('T')[0];
+        const hits = await edgarSearch(parsed.keywords || '', start, end, 30);
+        const minAmt = parsed.minAmount || 0;
+        edgarResults = minAmt > 0 ? hits.filter(h => parseFloat((h._source||h).total_offering||'0') >= minAmt) : hits;
+        edgarContext = `Search returned ${edgarResults.length} Form D filings matching "${parsed.keywords}" from ${start} to ${end}${minAmt > 0 ? ` with amount ≥ ${fmtMoney(minAmt)}` : ''}. Filings: ${JSON.stringify(edgarResults.slice(0,8).map(h => { const p=parseHit(h); const src=h._source||h; return {company:p.name, filed:p.filed, amount:src.total_offering, state:src.entity_state_inc, type:src.entity_type}; }), null, 1)}`;
+      } else if (parsed.queryType === 'enrichment' && (parsed.companyName || parsed.keywords)) {
+        // Use Claude with web search
+        return await enrichCompany(parsed.companyName || parsed.keywords, userMessage);
+      }
+    } catch(err) {
+      edgarContext = `Note: EDGAR query failed (${err.message}). Answering from general knowledge.`;
+    }
+
+    // Step 3: Synthesize with Claude
+    const systemPrompt = `You are FLOW — a sharp VC intelligence analyst specializing in SEC Form D filings. You help investors discover early signals, track founders, and analyze funding activity. Be concise and direct like a top analyst. Format company lists clearly with bullet points. When you have EDGAR data, lead with specific findings. When showing companies, format each as: • Company Name — $Amount — State — Filed Date.`;
+    const contextMsg = edgarContext ? `\n\n[EDGAR DATA]\n${edgarContext}` : '';
+    const historyMessages = state.chatHistory.slice(-8).filter(m => m.role !== 'user' || m.content !== userMessage);
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        system: systemPrompt,
+        messages: [...historyMessages, { role: 'user', content: userMessage + contextMsg }]
+      })
+    });
+    if (!res.ok) { const e = await res.json().catch(()=>({error:{message:res.statusText}})); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'No response.';
+    return formatReply(reply);
+  }
+
+  async function enrichCompany(companyName, originalQuery) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        system: `You are FLOW, a VC research analyst. Research startups thoroughly using web search. Find: what they do, founding team, total funding, known investors, website, recent news, hiring signals, stealth indicators. Format as a structured brief with clear sections. Be specific with numbers and dates.`,
+        messages: [{ role: 'user', content: `Research this startup: "${companyName}". Original question: ${originalQuery}` }]
+      })
+    });
+    if (!res.ok) { const e = await res.json().catch(()=>({error:{message:res.statusText}})); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const textBlocks = data.content.filter(b => b.type === 'text').map(b => b.text);
+    return formatReply(textBlocks.join('\n') || 'No enrichment data found.');
+  }
+
+  async function generateWeeklyBrief() {
+    if (!state.apiKey) { openSettings(); return; }
+    switchTab('chat');
+    const intro = document.getElementById('chat-intro');
+    if (intro && intro.style.display !== 'none') {
+      intro.style.display = 'none';
+      document.getElementById('bottom-input-area').style.display = 'block';
+    }
+    appendMessage('user', 'Generate a weekly VC intelligence brief based on current Form D signals.');
+    state.chatHistory.push({ role: 'user', content: 'Generate a weekly VC intelligence brief based on current Form D signals.' });
+    showTyping(true);
+    try {
+      const hits = await edgarFeed(7, 50);
+      let totalAmt = 0;
+      const stateCounts = {}, sectorCounts = {};
+      hits.forEach(h => {
+        const src = h._source || h;
+        totalAmt += parseFloat(src.total_offering || '0');
+        const st = src.entity_state_inc || 'Unknown';
+        stateCounts[st] = (stateCounts[st]||0)+1;
+        const sec = src.entity_type || 'Other';
+        sectorCounts[sec] = (sectorCounts[sec]||0)+1;
+      });
+      const topCompanies = hits.slice(0, 10).map(h => { const p=parseHit(h); const src=h._source||h; return `${p.name} (${fmtMoney(parseFloat(src.total_offering||'0'))}, ${p.filed})`; }).join(', ');
+      const briefContext = `EDGAR data for past 7 days: ${hits.length} total Form D filings. Total disclosed capital: ${fmtMoney(totalAmt)}. Top states: ${Object.entries(stateCounts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]+': '+e[1]).join(', ')}. Top sectors: ${Object.entries(sectorCounts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0]+': '+e[1]).join(', ')}. Notable companies: ${topCompanies}.`;
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1500,
+          system: 'You are FLOW. Write a sharp, concise weekly VC intelligence brief in the style of a top research note. Include: executive summary, key signals, sector trends, notable filings, and 2-3 actionable takeaways for an early-stage investor.',
+          messages: [{ role: 'user', content: `Write the weekly brief. ${briefContext}` }]
+        })
+      });
+      const data = await res.json();
+      const reply = data.content?.[0]?.text || 'Could not generate brief.';
+      showTyping(false);
+      appendMessage('ai', formatReply(reply));
+      state.chatHistory.push({ role: 'assistant', content: reply });
+    } catch(err) {
+      showTyping(false);
+      appendMessage('ai', `<span style="color:var(--red)">Brief generation failed: ${escapeHtml(err.message)}</span>`);
+    }
+  }
+
+  function formatReply(text) {
+    return text
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code style="background:var(--bg3);padding:1px 4px;border-radius:3px;font-family:var(--mono);font-size:12px;">$1</code>')
+      .replace(/^#{1,3} (.+)$/gm, '<div style="font-weight:700;margin:10px 0 4px;font-size:14px;">$1</div>')
+      .replace(/^• (.+)$/gm, '<div style="margin:3px 0 3px 8px;">• $1</div>')
+      .replace(/^- (.+)$/gm, '<div style="margin:3px 0 3px 8px;">• $1</div>')
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function appendMessage(role, html) {
+    const container = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    div.innerHTML = `
+      <div class="msg-avatar">${role === 'user' ? 'YOU' : 'AI'}</div>
+      <div class="msg-body">
+        <div class="msg-label">${role === 'user' ? 'You' : 'FLOW'}</div>
+        <div class="msg-bubble">${html}</div>
+      </div>`;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function showTyping(show) {
+    document.getElementById('typing-indicator').classList.toggle('show', show);
+    document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
+    document.getElementById('send-btn').disabled = show;
+    const b = document.getElementById('send-btn-bottom');
+    if (b) b.disabled = show;
+  }
+
+  /* ─── Watchlist ──────────────────────────────────────────────── */
+  function addWatchlistEntry() {
+    const nameInput = document.getElementById('wl-name-input');
+    const notesInput = document.getElementById('wl-notes-input');
+    const name = nameInput.value.trim();
+    if (!name) { nameInput.focus(); return; }
+    const entry = { id: Date.now(), name, notes: notesInput.value.trim(), added: new Date().toISOString().split('T')[0] };
+    state.watchlist.unshift(entry);
+    saveWatchlist();
+    renderWatchlist();
+    nameInput.value = '';
+    notesInput.value = '';
+    nameInput.focus();
+  }
+
+  function deleteWatchlistEntry(id) {
+    state.watchlist = state.watchlist.filter(e => e.id !== id);
+    saveWatchlist();
+    renderWatchlist();
+  }
+
+  function searchWatchlistPerson(name) {
+    if (!state.apiKey) { openSettings(); return; }
+    switchTab('chat');
+    setTimeout(() => {
+      document.getElementById('chat-input').value = `Search all Form D filings for ${name} — show me every filing they appear in`;
+      sendMessage('chat-input');
+    }, 200);
+  }
+
+  function saveWatchlist() {
+    localStorage.setItem('flow_watchlist', JSON.stringify(state.watchlist));
+  }
+
+  function renderWatchlist() {
+    const container = document.getElementById('watchlist-list');
+    if (!state.watchlist.length) {
+      container.innerHTML = `<div class="wl-empty"><div style="font-size:28px;opacity:0.3;margin-bottom:8px;">👁</div><div>No people on your watchlist yet.</div><div style="font-size:12px;color:var(--text3);margin-top:4px;">Add names above — FLOW will alert you when they appear in a Form D filing.</div></div>`;
+      return;
+    }
+    container.innerHTML = state.watchlist.map(entry => `
+      <div class="wl-item">
+        <div class="wl-item-avatar">${getInitials(entry.name)}</div>
+        <div class="wl-item-info">
+          <div class="wl-item-name">${escapeHtml(entry.name)}</div>
+          ${entry.notes ? `<div class="wl-item-notes">${escapeHtml(entry.notes)}</div>` : ''}
+          <div class="wl-item-meta">Added ${entry.added} &nbsp;·&nbsp; <button onclick="searchWatchlistPerson('${escapeHtml(entry.name)}')" style="background:none;border:none;color:var(--blue);font-size:11px;cursor:pointer;padding:0;font-family:var(--mono);">Search EDGAR →</button></div>
+        </div>
+        <div class="wl-item-actions">
+          <button class="wl-del-btn" onclick="deleteWatchlistEntry(${entry.id})" aria-label="Remove">✕</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function getInitials(name) {
+    return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ─── Settings ───────────────────────────────────────────────── */
+  function openSettings() {
+    document.getElementById('api-key-input').value = state.apiKey;
+    document.getElementById('settings-overlay').classList.add('open');
+    document.getElementById('api-key-input').focus();
+  }
+
+  function closeSettings() {
+    document.getElementById('settings-overlay').classList.remove('open');
+  }
+
+  function saveSettings() {
+    state.apiKey = document.getElementById('api-key-input').value.trim();
+    state.feedWindow = parseInt(document.getElementById('feed-window-select').value, 10);
+    localStorage.setItem('flow_api_key', state.apiKey);
+    localStorage.setItem('flow_feed_window', String(state.feedWindow));
+    updateApiStatus();
+    updateApiBanner();
+    closeSettings();
+  }
+
+  function toggleTheme(isLight) {
+    state.theme = isLight ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    localStorage.setItem('flow_theme', state.theme);
+  }
+
+  function updateApiStatus() {
+    const dot = document.getElementById('api-dot');
+    const text = document.getElementById('api-status-text');
+    if (state.apiKey && state.apiKey.startsWith('sk-')) { dot.className = 'status-dot active'; text.textContent = 'API ready'; }
+    else if (state.apiKey) { dot.className = 'status-dot warn'; text.textContent = 'key set'; }
+    else { dot.className = 'status-dot'; text.textContent = 'no key'; }
+  }
+
+  function updateApiBanner() {
+    document.getElementById('api-banner').classList.toggle('show', !state.apiKey);
+  }
+
+  /* ─── Keyboard shortcuts ─────────────────────────────────────── */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSettings();
+    if ((e.metaKey || e.ctrlKey) && e.key === ',') { e.preventDefault(); openSettings(); }
+  });
+
+  /* ─── Live Clock ─────────────────────────────────────────────── */
+  function updateClock() {
+    const el = document.getElementById('live-clock');
+    if (!el) return;
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    el.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}  ${now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase()}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  /* ─── Boot ───────────────────────────────────────────────────── */
+  init();
+</script>
+</body>
+</html>
